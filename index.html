@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lưu Trữ Mã SQL</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Tailwind CSS configuration - giữ lại ở đây để đảm bảo Tailwind hoạt động ngay lập tức
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- Liên kết tệp CSS tùy chỉnh -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="flex flex-col items-center min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl w-full space-y-10">
+        <h1 class="text-4xl font-extrabold text-gray-900 text-center mb-12">Trình Lưu Trữ Mã SQL</h1>
+
+        <!-- Code Snippet 1: Tạo CSDL -->
+        <div class="code-container">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">1. Tạo CSDL và các Bảng</h2>
+            <textarea id="codeSnippet1" class="code-textarea w-full" readonly>
+-- Tạo CSDL
+CREATE DATABASE QuanLyXuatKho;
+GO
+USE QuanLyXuatKho;
+GO
+
+-- Bảng Đại lý
+CREATE TABLE Agent (
+    AgentID INT PRIMARY KEY IDENTITY(1,1),
+    AgentName NVARCHAR(100) NOT NULL,
+    Address NVARCHAR(200),
+    Phone VARCHAR(20)
+);
+
+-- Bảng Nhân viên
+CREATE TABLE Employee (
+    EmpID INT PRIMARY KEY IDENTITY(1,1),
+    EmpName NVARCHAR(100) NOT NULL,
+    Position NVARCHAR(50)
+);
+
+-- Bảng Sản phẩm
+CREATE TABLE Product (
+    ProductID INT PRIMARY KEY IDENTITY(1,1),
+    ProductName NVARCHAR(100) NOT NULL,
+    Unit NVARCHAR(20),
+    Price DECIMAL(18,2) CHECK (Price >= 0)
+);
+
+-- Bảng Phiếu xuất kho
+CREATE TABLE ExportSlip (
+    SlipID INT PRIMARY KEY IDENTITY(1,1),
+    SlipDate DATE NOT NULL,
+    AgentID INT NOT NULL,
+    EmpID INT NOT NULL,
+    FOREIGN KEY (AgentID) REFERENCES Agent(AgentID),
+    FOREIGN KEY (EmpID) REFERENCES Employee(EmpID)
+);
+
+-- Bảng Chi tiết phiếu xuất kho
+CREATE TABLE ExportDetail (
+    SlipID INT NOT NULL,
+    ProductID INT NOT NULL,
+    Quantity INT CHECK (Quantity > 0),
+    PRIMARY KEY (SlipID, ProductID),
+    FOREIGN KEY (SlipID) REFERENCES ExportSlip(SlipID),
+    FOREIGN KEY (ProductID) REFERENCES Product(ProductID)
+);
+            </textarea>
+            <div class="flex justify-end mt-4">
+                <button onclick="copyToClipboard('codeSnippet1')" class="copy-button">
+                    Sao Chép
+                </button>
+            </div>
+        </div>
+
+        <!-- Code Snippet 2: Bài Tập SQL Northwind -->
+        <div class="code-container">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">2. Các Truy Vấn trên Northwind</h2>
+            <textarea id="codeSnippet2" class="code-textarea w-full" readonly>
+-- Nếu chạy bài 2 thì dùng
+USE Northwind;
+GO
+
+--2.1. Hiển thị danh sách khách hàng ở Germany, Brazil, USA, Denmark
+SELECT *
+FROM Customers
+WHERE Country IN ('Germany', 'Brazil', 'USA', 'Denmark')
+ORDER BY CustomerID;
+--2.2. Tổng thành tiền mua hàng của khách hàng có mã = 'VINET'
+SELECT SUM(od.Quantity * od.UnitPrice * (1 - od.Discount)) AS TongThanhTien
+FROM Orders o
+JOIN [Order Details] od ON o.OrderID = od.OrderID
+WHERE o.CustomerID = 'VINET';
+--2.3. Hiển thị 03 nhân viên bán nhiều đơn hàng nhất
+SELECT TOP 3 
+    e.EmployeeID, 
+    e.FirstName, 
+    e.LastName, 
+    e.Title, 
+    COUNT(o.OrderID) AS SoLuongHoaDon
+FROM Employees e
+JOIN Orders o ON e.EmployeeID = o.EmployeeID
+GROUP BY e.EmployeeID, e.FirstName, e.LastName, e.Title
+ORDER BY SoLuongHoaDon DESC;
+--2.4. Sản phẩm có tổng thành tiền bán ≥ sản phẩm 'Alice Mutton'
+SELECT 
+    p.ProductID, 
+    p.ProductName, 
+    SUM(od.Quantity * od.UnitPrice * (1 - od.Discount)) AS TongThanhTienBan
+FROM [Order Details] od
+JOIN Products p ON od.ProductID = p.ProductID
+GROUP BY p.ProductID, p.ProductName
+HAVING SUM(od.Quantity * od.UnitPrice * (1 - od.Discount)) >= 
+        (SELECT SUM(od2.Quantity * od2.UnitPrice * (1 - od2.Discount))
+         FROM [Order Details] od2
+         JOIN Products p2 ON od2.ProductID = p2.ProductID
+         WHERE p2.ProductName = 'Alice Mutton')
+ORDER BY TongThanhTienBan ASC;
+--2.5. Khách hàng không mua sản phẩm 'Tofu' vào quý 3 năm 1997
+SELECT *
+FROM Customers c
+WHERE c.CustomerID NOT IN (
+    SELECT DISTINCT o.CustomerID
+    FROM Orders o
+    JOIN [Order Details] od ON o.OrderID = od.OrderID
+    JOIN Products p ON od.ProductID = p.ProductID
+    WHERE p.ProductName = 'Tofu'
+      AND YEAR(o.OrderDate) = 1997
+      AND MONTH(o.OrderDate) BETWEEN 7 AND 9
+)
+ORDER BY c.CustomerID;
+            </textarea>
+            <div class="flex justify-end mt-4">
+                <button onclick="copyToClipboard('codeSnippet2')" class="copy-button">
+                    Sao Chép
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hộp thông báo xác nhận sao chép -->
+    <div id="messageBox" class="message-box"></div>
+
+    <!-- Liên kết tệp JavaScript tùy chỉnh -->
+    <script src="script.js"></script>
+</body>
+</html>
